@@ -1,46 +1,58 @@
-# PhantomGuard (Android starter)
+# PhantomGuard
 
-A small native Android starter project for a personal phone-security experiment.
+A native Android personal phone-security app with failed-credential event logging, movement alerts, a visible front-camera evidence capture screen, and a local evidence gallery.
 
-## What this first build does
-- Logs Android failed device-credential attempts when the user explicitly enables the Device Admin permission.
-- Logs a generic device-unlocked event while the user-enabled foreground protection service is running.
-- Detects noticeable accelerometer movement and logs a movement event.
-- Stores the latest 100 incident records locally in app-private SharedPreferences.
-- Shows a persistent foreground-service notification while movement monitoring is active.
+## Features
+- Logs Android failed device-credential callbacks when the user explicitly enables Device Admin and the device reports them.
+- Logs generic lock-screen dismissal events while the user-enabled protection service is running.
+- Detects noticeable accelerometer movement and records a movement event.
+- Stores the latest 100 incident records locally.
+- Opens the front camera from the app while the app is visible; the user sees the live preview and explicitly taps Capture evidence photo.
+- Saves evidence photos in the app-specific pictures folder on the phone and lists them in the in-app gallery.
+- Adds an Open evidence camera action to incident notifications, so the user can open the visible camera screen from a notification.
+- Keeps protection status visible through an ongoing foreground-service notification.
 
-## Important limitations
-- Ordinary Android apps cannot observe every touch on the lock screen. This app does not record individual lock-screen taps.
-- Movement is only a signal that the phone moved; it cannot identify the person who moved it.
-- ACTION_USER_PRESENT only means the lock screen was dismissed. It may be the owner's own unlock.
-- Device Admin's watch-login callback reports failed device credential attempts on supported configurations. It does not expose the PIN/password and may behave differently with biometrics, manufacturer changes, or work profiles.
-- This starter does not take photos. Android restricts background camera access; a normal app cannot reliably and silently take a photo after an arbitrary touch or unlock.
-- The foreground service is visible through Android's ongoing notification. This project intentionally does not hide itself.
-- No cloud upload is implemented. Logs remain on the phone.
+## Camera and Android privacy limitations
+The camera is deliberately foreground-only. Android restricts camera foreground services and while-in-use camera permission when an app is in the background. A failed-PIN callback arrives in the background, so an ordinary third-party app cannot reliably launch a camera and silently photograph whoever entered the PIN. PhantomGuard therefore never claims to take an automatic intruder selfie. An incident notification can offer a shortcut to the camera, but a person must tap it and the camera preview is visible before capture.
 
-## Build
-The repository includes a GitHub Actions workflow at .github/workflows/android.yml. It builds a debug APK in the cloud, so Android Studio is not required locally.
+Photos remain in app-specific storage on the device. There is no cloud upload, remote access, or hidden camera operation. Clearing app data or uninstalling the app can remove locally stored evidence. Grant camera permission only if you want to use the visible evidence camera.
 
-1. Open the repository's Actions tab and enable GitHub Actions if prompted.
-2. Run "Build PhantomGuard APK" using Run workflow, or push a commit to main.
-3. Open the completed workflow run and download the PhantomGuard-debug-apk artifact.
-4. Extract the artifact ZIP and install app-debug.apk on your Android phone.
-5. Grant notification permission, enable failed-unlock monitoring from the app, then enable protection.
+Other limitations:
+- Android does not expose every lock-screen tap to ordinary apps.
+- Failed credential callbacks may not include biometric failures and can vary by device/manufacturer configuration.
+- Movement alerts cannot identify who moved the phone.
+- A generic unlock event may be your own unlock.
+- Protection uses a persistent notification while active; Android or Motorola battery management may stop background work.
 
-## Test safely
-- Test movement detection by placing the phone on a table and gently moving it.
-- To test failed unlock callbacks, deliberately enter an incorrect credential once on your own phone. Do not repeatedly guess or risk security delays.
-- Unlock normally and check that the app records a generic unlock event. Your own unlock may be recorded too.
+## Install a debug APK
+The GitHub Actions workflow at `.github/workflows/android.yml` builds a debug APK in the cloud; Android Studio is not required locally.
+
+1. Open the repository's Actions tab.
+2. Open the latest successful **Build PhantomGuard APK** run.
+3. Download the **PhantomGuard-debug-apk** artifact and extract the ZIP.
+4. Install `app-debug.apk` on your Android phone. Allow installation from that source if Android asks.
+5. Open PhantomGuard and grant notifications.
+6. Tap **Enable failed-unlock monitoring** and accept the Android Device Admin prompt.
+7. Tap **Enable protection** to start movement and unlock event monitoring.
+8. To use camera evidence, tap **Open front camera**, grant camera permission, wait for the visible preview, and tap **Capture evidence photo**. Open **View saved evidence** to review photos.
+
+## Safe testing
+- Test the camera from the app while the phone is unlocked; confirm the preview is visible and a saved photo appears in the gallery.
+- Test movement detection with gentle movement while the app's protection service is active.
+- If testing failed-PIN callbacks, use your own device and avoid repeated incorrect attempts that could trigger security delays.
+- Your own successful unlocks can also be recorded as generic unlock events.
 
 ## Motorola battery settings
-For more reliable background operation, open Android Settings > Apps > PhantomGuard > App battery usage and allow background use if available. Motorola software may still stop background work; test after reboot and normal use.
+For more reliable background event monitoring, open Android Settings > Apps > PhantomGuard > App battery usage and allow background use if that option is available. Motorola software may still stop background work; test after reboot and normal use.
 
 ## Project details
-- Package: com.phantomguard
+- Package: `com.phantomguard`
+- Version: `0.2.0`
 - minSdk: 26
 - targetSdk / compileSdk: 35
-- Java: 17
+- Java/Kotlin JVM target: 17
 - Gradle: 8.9
 - Android Gradle Plugin: 8.7.3
+- CameraX: 1.4.2
 
-This is an unsigned debug APK intended for personal testing, not Play Store release.
+This is an unsigned debug APK for personal testing, not a Play Store release.
