@@ -1,4 +1,4 @@
-name: Build PhantomGuard APK
+name: Build PhantomGuard APK - Android 17 evidence build
 
 on:
   workflow_dispatch:
