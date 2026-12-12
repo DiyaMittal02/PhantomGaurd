@@ -3,7 +3,9 @@ package com.phantomguard
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
+import android.app.PendingIntent
 import android.content.Context
+import android.content.Intent
 import android.os.Build
 
 object NotificationHelper {
@@ -32,11 +34,19 @@ object NotificationHelper {
     fun showIncident(context: Context, title: String, detail: String) {
         createChannel(context)
         val manager = context.getSystemService(NotificationManager::class.java)
+        val cameraIntent = Intent(context, EvidenceCameraActivity::class.java)
+        val cameraPendingIntent = PendingIntent.getActivity(
+            context,
+            4102,
+            cameraIntent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
         val notification = Notification.Builder(context, CHANNEL)
             .setContentTitle("PhantomGuard: $title")
             .setContentText(detail)
             .setSmallIcon(android.R.drawable.ic_dialog_alert)
             .setAutoCancel(true)
+            .addAction(android.R.drawable.ic_menu_camera, "Open evidence camera", cameraPendingIntent)
             .build()
         manager.notify((System.currentTimeMillis() % Int.MAX_VALUE).toInt(), notification)
     }
