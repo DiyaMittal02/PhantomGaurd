@@ -5,6 +5,7 @@ import android.app.admin.DevicePolicyManager
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Bundle
 import android.view.ViewGroup
@@ -70,12 +71,30 @@ class MainActivity : Activity() {
         }
         column.addView(adminButton, ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
 
+        column.addView(label("INTRUDER EVIDENCE", 18f, 0xFFFF4357.toInt(), true))
+        column.addView(label(
+            "Use the front camera while PhantomGuard is open. Photos are saved privately on this phone and are not uploaded.",
+            13f, 0xFFB9BBC5.toInt()
+        ))
+
+        val cameraButton = Button(this).apply {
+            text = "Open front camera"
+            setOnClickListener { openEvidenceCamera() }
+        }
+        column.addView(cameraButton, ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
+
+        val galleryButton = Button(this).apply {
+            text = "View saved evidence"
+            setOnClickListener { startActivity(Intent(this@MainActivity, EvidenceGalleryActivity::class.java)) }
+        }
+        column.addView(galleryButton, ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
+
         column.addView(label("RECENT INCIDENTS", 18f, 0xFFFF4357.toInt(), true))
         history = label("No incidents recorded yet.", 14f, 0xFFE6E6EA.toInt())
         column.addView(history)
 
         column.addView(label(
-            "LIMITATIONS\n• Android does not expose individual lock-screen taps to ordinary apps.\n• Movement alerts cannot identify the person holding the phone.\n• Unlock events may be your own unlocks.\n• This starter does not secretly take photos; Android restricts background camera use.\n• Keep the persistent notification visible while protection is running.",
+            "IMPORTANT CAMERA LIMITATION\nA failed-PIN callback happens while the app is in the background. Android does not allow an ordinary app to start camera capture from that callback. Incident notifications include an Open evidence camera action, but someone must tap it and the camera preview will be visible. This app does not secretly photograph anyone.\n\nOTHER LIMITATIONS\n• Android does not expose individual lock-screen taps to ordinary apps.\n• Failed credential callbacks may not include biometric failures and vary by device.\n• Movement alerts cannot identify who moved the phone.\n• Unlock events may be your own unlocks.\n• Protection uses a persistent notification while active.",
             12f, 0xFFB9BBC5.toInt()
         ))
 
@@ -109,6 +128,21 @@ class MainActivity : Activity() {
         }
     }
 
+    private fun openEvidenceCamera() {
+        if (checkSelfPermission(android.Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) {
+            startActivity(Intent(this, EvidenceCameraActivity::class.java))
+        } else if (Build.VERSION.SDK_INT >= 23) {
+            requestPermissions(arrayOf(android.Manifest.permission.CAMERA), REQUEST_CAMERA)
+        }
+    }
+
+    override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (requestCode == REQUEST_CAMERA && grantResults.firstOrNull() == PackageManager.PERMISSION_GRANTED) {
+            startActivity(Intent(this, EvidenceCameraActivity::class.java))
+        }
+    }
+
     private fun refresh() {
         val running = getSharedPreferences("pg_state", Context.MODE_PRIVATE)
             .getBoolean("running", false)
@@ -117,16 +151,20 @@ class MainActivity : Activity() {
         status.text = if (running) "PROTECTION STATUS: ACTIVE" else "PROTECTION STATUS: OFF"
         status.setTextColor(if (running) 0xFF39E58C.toInt() else 0xFFFF6575.toInt())
         toggle.text = if (running) "Disable protection" else "Enable protection"
-        summary.text = "Incidents recorded: ${IncidentStore.count(this)}\nFailed-unlock monitoring: ${if (admin) "Enabled" else "Not enabled"}"
+        summary.text = "Incidents recorded: ${IncidentStore.count(this)}\nFailed-unlock monitoring: ${if (admin) "Enabled" else "Not enabled"}\nEvidence photos saved: ${IncidentStore.readPhotos(this).size}"
         val items = IncidentStore.read(this)
         history.text = if (items.isEmpty()) "No incidents recorded yet." else items.take(15).joinToString("\n\n")
     }
 
     private fun requestNotificationPermissionIfNeeded() {
         if (Build.VERSION.SDK_INT >= 33 &&
-            checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) != android.content.pm.PackageManager.PERMISSION_GRANTED
+            checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
         ) {
             requestPermissions(arrayOf(android.Manifest.permission.POST_NOTIFICATIONS), 100)
         }
+    }
+
+    companion object {
+        private const val REQUEST_CAMERA = 101
     }
 }
