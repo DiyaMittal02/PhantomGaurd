@@ -83,15 +83,16 @@ class EvidenceCameraActivity : ComponentActivity() {
                 val preview = Preview.Builder().build().also {
                     it.surfaceProvider = previewView.surfaceProvider
                 }
-                imageCapture = ImageCapture.Builder()
+                val captureUseCase = ImageCapture.Builder()
                     .setCaptureMode(ImageCapture.CAPTURE_MODE_MINIMIZE_LATENCY)
                     .build()
+                imageCapture = captureUseCase
                 cameraProvider.unbindAll()
                 cameraProvider.bindToLifecycle(
                     this,
                     CameraSelector.DEFAULT_FRONT_CAMERA,
                     preview,
-                    imageCapture
+                    captureUseCase
                 )
             } catch (error: Exception) {
                 Toast.makeText(this, "Could not start the front camera: ${error.localizedMessage}", Toast.LENGTH_LONG).show()
